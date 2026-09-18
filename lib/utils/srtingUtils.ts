@@ -11,7 +11,7 @@ export const brakeStringIntoLines = (str:string,  output:string[]=[], maxLineLen
   //The 'str' has to be truncated
   const firstLineWithMaxLength = str.substring(0, maxLineLength+1);//the raw 'str' cut (+1 to allow the last ' ' in case the last word fits exactly)
   const resultLine = str.substring(0, firstLineWithMaxLength.lastIndexOf(' '));//adjust the raw cut to full word
-  const remainingString = str.substring(resultLine.length + 1);//remaining string that needs furter cutting into lines (+1 to skip the ' ')
+  const remainingString = str.substring(resultLine.length + 1);//remaining string that needs further cutting into lines (+1 to skip the ' ')
 
   output.push(resultLine)
 
