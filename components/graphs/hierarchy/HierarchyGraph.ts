@@ -53,9 +53,9 @@ export class HierarchyGraph {
      *  { "name": "B2", "value": 200 }
      * ]};
     */
-  //console.log('HerarchyGraph gefore', graphData?.treeNode);
+  //console.log('HierarchyGraph before', graphData?.treeNode);
     const rootNode = hierarchy(graphData?.treeNode)
-  //console.log('HerarchyGraph after', rootNode);
+  //console.log('HierarchyGraph after', rootNode);
   //console.log('this._graphMaxLevel', this._graphMaxLevel);
     rootNode.sum((d) => ( d as {value:number}).value * 10);//rootNode.count(); // Calculate the nodes values by aggregating from the leaves.
     // rootNode.sort((a, b) => descending(a.value, b.value) );// Sort the leaves by descending value for a pleasing layout.
