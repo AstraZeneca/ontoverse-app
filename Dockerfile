@@ -1,4 +1,8 @@
-FROM node:18-alpine AS builder
+ARG APP_NAME=ontoverse-demo-app
+
+FROM node:24-alpine AS builder
+
+ARG APP_NAME
 
 RUN apk update && \
     apk upgrade --no-cache && \
@@ -7,26 +11,28 @@ RUN apk update && \
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-COPY yarn.lock ./
+COPY package.json yarn.lock ./
+COPY apps/${APP_NAME}/package.json ./apps/${APP_NAME}/
+COPY packages/ontoverse/package.json ./packages/ontoverse/
+COPY packages/server/package.json ./packages/server/
+COPY packages/ui/package.json ./packages/ui/
 
-# Install dependencies
-RUN yarn install
+RUN --mount=type=secret,id=npm_ca,required=false \
+    if [ -f /run/secrets/npm_ca ]; then \
+      export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; \
+    fi && \
+    yarn install --frozen-lockfile
 
-# Copy application files
 COPY . .
 
-# Build Next.js application
-RUN yarn build
+RUN yarn build --app "${APP_NAME}"
 
-# Verify build succeeded
-RUN if [ -d ".next/" ]; then echo "build succeeded!"; else echo "**** build failed! ****" && exit 1; fi;
+RUN test -d "apps/${APP_NAME}/.next"
 
-# Stage 2: Setup the runtime environment with nginx
-FROM node:18-alpine
+FROM node:24-alpine
 
-# Update the system and install nginx, gettext (for envsubst), and netcat (for health checks)
+ARG APP_NAME
+
 RUN apk update && \
     apk upgrade --no-cache && \
     apk add --no-cache nginx gettext netcat-openbsd && \
@@ -34,39 +40,38 @@ RUN apk update && \
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-COPY yarn.lock ./
-COPY .env.example ./
+COPY package.json yarn.lock ./
+COPY apps/${APP_NAME}/package.json ./apps/${APP_NAME}/
+COPY packages/ontoverse/package.json ./packages/ontoverse/
+COPY packages/server/package.json ./packages/server/
+COPY packages/ui/package.json ./packages/ui/
 
-# Install production dependencies only
-RUN yarn install --production --frozen-lockfile
+RUN --mount=type=secret,id=npm_ca,required=false \
+    if [ -f /run/secrets/npm_ca ]; then \
+      export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; \
+    fi && \
+    yarn install --production --frozen-lockfile
 
-# Copy built application from builder stage
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.js ./
-COPY --from=builder /app/package.json ./
+COPY --from=builder /app/apps/${APP_NAME}/.next ./apps/${APP_NAME}/.next
+COPY --from=builder /app/apps/${APP_NAME}/public ./apps/${APP_NAME}/public
+COPY --from=builder /app/apps/${APP_NAME}/next.config.js ./apps/${APP_NAME}/
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/ontoverse/dist ./packages/ontoverse/dist
+COPY --from=builder /app/packages/server/dist ./packages/server/dist
+COPY --from=builder /app/packages/ui/dist ./packages/ui/dist
 
-# Copy nginx configuration
 COPY nginx.conf /etc/nginx/nginx.conf
-
-# Copy env-config template and update script
-COPY public/env-config.js.template /usr/share/nginx/html/env-config.js.template
+COPY apps/${APP_NAME}/public/env-config.js.template /usr/share/nginx/html/env-config.js.template
 COPY updateconfigvars.sh /updateconfigvars.sh
 RUN chmod +x /updateconfigvars.sh
 
-# Create nginx directories
 RUN mkdir -p /var/log/nginx /var/cache/nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/log/nginx /var/cache/nginx /usr/share/nginx/html
 
-# Expose port 80 (nginx)
 EXPOSE 80
 
-# Set environment variable
 ENV NODE_ENV=production
+ENV APP_NAME=${APP_NAME}
 
-# Use the update script as entrypoint, which will inject env vars and start both Next.js and nginx
 ENTRYPOINT ["/updateconfigvars.sh"]
 CMD ["nginx", "-g", "daemon off;"]
-

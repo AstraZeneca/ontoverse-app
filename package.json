@@ -1,42 +1,30 @@
 {
-  "name": "odsp-ontoverse",
+  "name": "ontoverse-monorepo",
   "version": "1.0.1",
   "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "type-check": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@emotion/react": "^11.9.3",
-    "@emotion/styled": "^11.9.3",
-    "@mui/icons-material": "^5.8.4",
-    "@mui/material": "^5.8.6",
-    "@mui/styled-engine-sc": "^5.8.0",
-    "compression": "^1.7.4",
-    "d3": "^7.6.1",
-    "next": "^14.0.0",
-    "neo4j-driver": "^5.8.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-virtuoso": "^4.3.11",
-    "styled-components": "^5.3.5",
-    "zustand": "^4.4.1"
+    "dev": "node scripts/run-app.mjs dev",
+    "dev:core": "yarn workspace @ontoverse/core dev",
+    "build:packages": "yarn workspace @ontoverse/core build && yarn workspace @ontoverse/server build && yarn workspace @ontoverse/ui build",
+    "build": "node scripts/run-app.mjs build",
+    "start": "node scripts/run-app.mjs start",
+    "lint": "node scripts/run-app.mjs lint",
+    "type-check": "yarn workspace @ontoverse/core type-check && yarn workspace @ontoverse/server type-check && yarn workspace @ontoverse/ui type-check && yarn workspace ontoverse-demo-app type-check && yarn workspace starter-verse type-check",
+    "test": "yarn workspace @ontoverse/core test && yarn workspace @ontoverse/server test && yarn workspace @ontoverse/ui test",
+    "test:watch": "yarn workspace @ontoverse/core test:watch",
+    "ci": "yarn type-check && yarn test"
   },
   "devDependencies": {
-    "@types/compression": "^1.7.5",
-    "@types/d3": "^7.4.0",
-    "@types/node": "^20.0.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@types/styled-components": "^5.1.25",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "eslint": "^8.0.0",
-    "eslint-config-next": "^14.0.0",
+    "concurrently": "^9.1.2",
     "typescript": "^5.0.0"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
-

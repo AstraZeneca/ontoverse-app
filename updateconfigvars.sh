@@ -1,6 +1,11 @@
 #!/bin/sh
+set -eu
+
+APP_NAME="${APP_NAME:-ontoverse-demo-app}"
+APP_DIR="/app/apps/${APP_NAME}"
+
 echo "Injecting config..."
-echo "CONFIG_ID=$CONFIG_ID"
+echo "CONFIG_ID=${CONFIG_ID:-}"
 
 # This script is used to replace environment variables in a template file with their actual values.
 # It uses the envsubst command to perform the substitution and then starts services.
@@ -11,42 +16,40 @@ echo "CONFIG_ID=$CONFIG_ID"
 # So effectively it replaces ${CONFIG_ID} with the actual env var
 envsubst < /usr/share/nginx/html/env-config.js.template > /usr/share/nginx/html/env-config.js
 
-# Additionally, generate a runtime .env file from the copied /app/.env.example using DB_* env vars.
-# These vars must be provided via docker run -e or container orchestrator. Missing vars will be substituted with empty strings.
-if [ -f /app/.env.example ]; then
-    echo "Generating /app/.env from /app/.env.example with envsubst..."
-    # Only substitute the listed variables to avoid accidental replacement of other patterns.
-    envsubst '$DB_SCHEME,$DB_HOST,$DB_PORT,$DB_USERNAME,$DB_PASSWORD,$DB_DATABASE,$CONFIG_ID' < /app/.env.example > /app/.env
-    echo "Generated /app/.env (password masked):"
-    # Mask password when echoing to logs
-    sed 's/\(DB_PASSWORD=\).*/\1****/' /app/.env || true
-else
-    echo "Warning: /app/.env.example not found; skipping .env generation"
-fi
+# App settings (DB_*, CONFIG_ID, ...) are read by Next.js directly from the
+# container env at runtime and validated at startup. Do not generate a .env
+# file here: Next would use it to fill in any variable the container lacks,
+# hiding missing configuration behind example values.
 
 # show the contents of the generated env-config.js file
 echo "Generated env-config.js:"
 cat /usr/share/nginx/html/env-config.js
 
-# Start Next.js server in the background
+# Start Next.js and nginx in the background. The container lives as long as
+# both do: if either exits (e.g. Next.js rejecting invalid env at startup),
+# the container exits too, so Kubernetes restarts it and the error is visible.
 echo "Starting Next.js server..."
-cd /app && yarn start &
+cd "${APP_DIR}"
+/app/node_modules/.bin/next start &
 NEXTJS_PID=$!
 
-# Wait a moment for Next.js to start
-sleep 3
-
-# Check if Next.js is running
-if ! kill -0 $NEXTJS_PID 2>/dev/null; then
-    echo "Error: Next.js server failed to start"
-    exit 1
-fi
-
-echo "Next.js server started (PID: $NEXTJS_PID)"
-
-# Trap signals to gracefully shutdown both processes
-trap "echo 'Shutting down...'; kill $NEXTJS_PID 2>/dev/null; exit" SIGTERM SIGINT
-
-# Start Nginx in foreground
 echo "Starting Nginx..."
-exec "$@"
+"$@" &
+NGINX_PID=$!
+
+STOPPING=0
+trap 'echo "Shutting down..."; STOPPING=1; kill -TERM $NEXTJS_PID $NGINX_PID 2>/dev/null || true' TERM INT
+
+while kill -0 $NEXTJS_PID 2>/dev/null && kill -0 $NGINX_PID 2>/dev/null; do
+    sleep 1
+done
+
+# Either may already have exited; with `set -e` a failing kill/wait would end
+# the script early with the wrong exit code.
+kill -TERM $NEXTJS_PID $NGINX_PID 2>/dev/null || true
+wait || true
+if [ "$STOPPING" -eq 1 ]; then
+    exit 0
+fi
+echo "Error: Next.js or nginx exited unexpectedly; stopping container"
+exit 1

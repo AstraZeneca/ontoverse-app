@@ -1,0 +1,42 @@
+{
+  "name": "ontoverse-demo-app",
+  "version": "1.0.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "WATCHPACK_POLLING=true next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.9.3",
+    "@emotion/styled": "^11.9.3",
+    "@mui/icons-material": "^5.18.0",
+    "@mui/material": "^5.18.0",
+    "@mui/styled-engine-sc": "^5.8.0",
+    "compression": "^1.7.4",
+    "d3": "^7.6.1",
+    "next": "^16.4.6",
+    "neo4j-driver": "^5.8.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-virtuoso": "^4.3.11",
+    "styled-components": "^5.3.5",
+    "zustand": "^4.4.1"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.7.5",
+    "@types/d3": "^7.4.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/styled-components": "^5.1.25",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.4.6",
+    "typescript": "^5.0.0"
+  }
+}
