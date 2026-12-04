@@ -25,6 +25,49 @@ The root `yarn build` script runs this automatically before building `ontoverse-
 See the [root README](../README.md#publishing-the-packages) for publishing notes
 (peer deps, subpath exports, `"use client"`).
 
+## Testing unpublished builds in another project
+
+To try the packages in a separate project before they are published to npm,
+install them from `.tgz` files.
+
+1. In this repo, run `yarn install` and then `yarn pack:packages`. The files are
+   written to `tarballs/`.
+2. Copy them into a `vendor/` folder at the root of the other project.
+3. Point your dependencies at the files, and add a `resolutions` entry for
+   `core`:
+
+   ```json
+   "dependencies": {
+     "@ontoverse/core": "file:./vendor/ontoverse-core-0.1.0.tgz",
+     "@ontoverse/server": "file:./vendor/ontoverse-server-0.1.0.tgz",
+     "@ontoverse/ui": "file:./vendor/ontoverse-ui-0.1.0.tgz"
+   },
+   "resolutions": {
+     "@ontoverse/core": "file:./vendor/ontoverse-core-0.1.0.tgz"
+   }
+   ```
+
+4. Run `yarn install`.
+
+`resolutions` is a Yarn feature that overrides where a dependency of a
+dependency comes from. It is needed because `@ontoverse/ui` and
+`@ontoverse/server` depend on `@ontoverse/core`, which Yarn would otherwise look
+for on npm. List only the packages you use, but always include `core`.
+
+If your project uses workspaces, paths in an app's `package.json` are relative
+to that app (for example `file:../../vendor/…`). Paths in the root
+`resolutions` stay relative to the root.
+
+- Your project must also install the peer dependencies of the packages it uses.
+- If it is a workspace with its own packages under these names, remove them from
+  `workspaces`, or you may not be testing the packed builds.
+- After changing a package, raise its `version`, pack again and update the paths.
+  Reusing a file name can leave Yarn with a cached copy or a checksum error.
+- Docker builds must copy `vendor/` before running `yarn install`.
+
+Once the packages are on npm, remove `resolutions` and `vendor/`, and use normal
+version ranges.
+
 ## Adding a new package
 
 1. Create `packages/<name>/` with `package.json` (`name`, `version`, `license`, `main`/`module`/`types`, `files`), a `README.md` and a `LICENSE`.
