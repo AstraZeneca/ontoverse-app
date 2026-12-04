@@ -29,6 +29,9 @@ RUN yarn build --app "${APP_NAME}"
 
 RUN test -d "apps/${APP_NAME}/.next"
 
+# The build cache is not needed at runtime
+RUN rm -rf "apps/${APP_NAME}/.next/cache"
+
 FROM node:24-alpine
 
 ARG APP_NAME
@@ -50,12 +53,12 @@ RUN --mount=type=secret,id=npm_ca,required=false \
     if [ -f /run/secrets/npm_ca ]; then \
       export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; \
     fi && \
-    yarn install --production --frozen-lockfile
+    yarn install --production --frozen-lockfile && \
+    yarn cache clean
 
 COPY --from=builder /app/apps/${APP_NAME}/.next ./apps/${APP_NAME}/.next
 COPY --from=builder /app/apps/${APP_NAME}/public ./apps/${APP_NAME}/public
 COPY --from=builder /app/apps/${APP_NAME}/next.config.js ./apps/${APP_NAME}/
-COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/ontoverse/dist ./packages/ontoverse/dist
 COPY --from=builder /app/packages/server/dist ./packages/server/dist
 COPY --from=builder /app/packages/ui/dist ./packages/ui/dist

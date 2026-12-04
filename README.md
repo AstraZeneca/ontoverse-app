@@ -149,6 +149,7 @@ Append `?config=true` to the starter verse URL to reveal its config panel.
 | Command | Description |
 |---------|-------------|
 | `yarn build:packages` | Build `@ontoverse/core`, `/server`, `/ui` |
+| `yarn pack:packages` | Build the packages and pack them as `.tgz` files in `tarballs/` (macOS/Linux) |
 | `yarn dev` | Start the default app (`ontoverse-demo-app`) + core watch (port 3000) |
 | `yarn dev --app <name>` | Start a specific app, e.g. `yarn dev --app starter-verse` |
 | `yarn build` | Build packages + the default app (`--app <name>` to pick another) |

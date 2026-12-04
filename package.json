@@ -11,6 +11,7 @@
     "dev": "node scripts/run-app.mjs dev",
     "dev:core": "yarn workspace @ontoverse/core dev",
     "build:packages": "yarn workspace @ontoverse/core build && yarn workspace @ontoverse/server build && yarn workspace @ontoverse/ui build",
+    "pack:packages": "yarn build:packages && mkdir -p tarballs && for p in ontoverse server ui; do (cd packages/$p && npm pack --pack-destination ../../tarballs) || exit 1; done",
     "build": "node scripts/run-app.mjs build",
     "start": "node scripts/run-app.mjs start",
     "lint": "node scripts/run-app.mjs lint",
@@ -18,6 +19,23 @@
     "test": "yarn workspace @ontoverse/core test && yarn workspace @ontoverse/server test && yarn workspace @ontoverse/ui test",
     "test:watch": "yarn workspace @ontoverse/core test:watch",
     "ci": "yarn type-check && yarn test"
+  },
+  "dependencies": {
+    "@babel/core": "^7.28.0",
+    "@emotion/react": "^11.9.3",
+    "@emotion/styled": "^11.9.3",
+    "@mui/icons-material": "^5.18.0",
+    "@mui/material": "^5.18.0",
+    "@types/react": "^19.3.0",
+    "d3": "^7.6.1",
+    "leaflet": "^1.9.4",
+    "neo4j-driver": "^5.8.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
+    "react-leaflet": "^5.0.0",
+    "react-virtuoso": "^4.3.11",
+    "zustand": "^4.4.1"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

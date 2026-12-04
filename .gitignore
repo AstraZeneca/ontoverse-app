@@ -15,6 +15,7 @@ out/
 dist/
 build/
 *.tsbuildinfo
+tarballs/
 next-env.d.ts
 
 # Tests
