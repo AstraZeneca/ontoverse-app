@@ -194,7 +194,7 @@ under Apache-2.0). Notes for maintainers:
 
 ```bash
 docker build -t ontoverse:latest .
-docker run -p 80:80 \
+docker run -p 80:8080 \
   -e DB_SCHEME=neo4j -e DB_HOST=your-host -e DB_PORT=7687 \
   -e DB_USERNAME=neo4j -e DB_PASSWORD=your-password \
   -e DB_DATABASE=neo4j ontoverse:latest

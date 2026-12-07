@@ -68,13 +68,20 @@ COPY apps/${APP_NAME}/public/env-config.js.template /usr/share/nginx/html/env-co
 COPY updateconfigvars.sh /updateconfigvars.sh
 RUN chmod +x /updateconfigvars.sh
 
-RUN mkdir -p /var/log/nginx /var/cache/nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/log/nginx /var/cache/nginx /usr/share/nginx/html
+# Run as the non-root "node" user (UID 1000). It only needs to write nginx logs,
+# the generated env-config.js and the Next.js runtime cache.
+RUN mkdir -p /var/log/nginx /usr/share/nginx/html "apps/${APP_NAME}/.next/cache" && \
+    chown -R node:node /var/log/nginx /usr/share/nginx/html "apps/${APP_NAME}/.next/cache"
 
-EXPOSE 80
+# Ports below 1024 may be unavailable to non-root users
+EXPOSE 8080
 
 ENV NODE_ENV=production
 ENV APP_NAME=${APP_NAME}
 
+# Numeric, so Kubernetes can verify runAsNonRoot
+USER 1000:1000
+
 ENTRYPOINT ["/updateconfigvars.sh"]
-CMD ["nginx", "-g", "daemon off;"]
+# -e: do not open the default error log, which this user cannot write
+CMD ["nginx", "-e", "stderr", "-g", "daemon off;"]

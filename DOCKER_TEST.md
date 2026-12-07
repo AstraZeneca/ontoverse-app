@@ -19,28 +19,28 @@ docker build -t odsp-ontoverse:v1.0.0 .
 
 ## Running the Docker Container
 
-### Basic Run (Port 80 - nginx)
+### Basic Run (host port 80 to nginx)
 ```bash
-docker run -p 80:80 odsp-ontoverse:latest
+docker run -p 80:8080 odsp-ontoverse:latest
 ```
 
 ### Run with Environment Variables
 ```bash
-docker run -p 80:80 \
+docker run -p 80:8080 \
   -e CONFIG_ID=SMALL \
   odsp-ontoverse:latest
 ```
 
 ### Run in Detached Mode (Background)
 ```bash
-docker run -d -p 80:80 --name ontoverse-app odsp-ontoverse:latest
+docker run -d -p 80:8080 --name ontoverse-app odsp-ontoverse:latest
 ```
 
 ### Run with Environment File (Recommended)
 
 **Option 1: Use your existing `.env.local` file**
 ```bash
-docker run -p 80:80 --env-file apps/ontoverse-demo-app/.env.local --name ontoverse-app odsp-ontoverse:latest
+docker run -p 80:8080 --env-file apps/ontoverse-demo-app/.env.local --name ontoverse-app odsp-ontoverse:latest
 ```
 
 **Option 2: Create a `.env.docker` file**
@@ -60,7 +60,7 @@ CONFIG_ID=MEDIUM
 
 Then run:
 ```bash
-docker run -p 80:80 --env-file .env.docker --name ontoverse-app odsp-ontoverse:latest
+docker run -p 80:8080 --env-file .env.docker --name ontoverse-app odsp-ontoverse:latest
 ```
 
 **Required Environment Variables:**
@@ -179,11 +179,11 @@ docker images odsp-ontoverse
 ### Run with Different Port
 If port 80 is already in use:
 ```bash
-docker run -p 8080:80 odsp-ontoverse:latest
+docker run -p 8080:8080 odsp-ontoverse:latest
 # Then access at http://localhost:8080
 ```
 
-**Note:** The application uses nginx as a reverse proxy to the Next.js server. Nginx listens on port 80 inside the container and proxies requests to the Next.js server running on port 3000 internally.
+**Note:** The application uses nginx as a reverse proxy to the Next.js server. Nginx listens on port 8080 inside the container and proxies requests to the Next.js server running on port 3000 internally. The container runs as a non-root user (UID 1000).
 
 ## Quick Test Script
 
