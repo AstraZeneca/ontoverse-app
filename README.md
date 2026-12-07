@@ -167,14 +167,35 @@ Append `?config=true` to the starter verse URL to reveal its config panel.
 
 ## Publishing the packages
 
-The three packages are independently publishable (currently `0.1.0`, licensed
-under Apache-2.0). Notes for maintainers:
+`@ontoverse/core`, `@ontoverse/server` and `@ontoverse/ui` are published to npm
+under Apache-2.0. You need publish rights in the `ontoverse` npm organization
+and two-factor authentication on your npm account.
 
-- **Build first.** `yarn build:packages` emits `dist/` (ESM `.js`, CJS `.cjs`,
-  and `.d.ts`) via `tsup`; only `dist` is published (`files: ["dist"]`).
-- **Dependency graph.** `@ontoverse/ui` and `@ontoverse/server` depend on
-  `@ontoverse/core`. In-repo they use `"@ontoverse/core": "*"`; pin to a real
-  version range before publishing.
+A published version can't be reused, so every release needs a new version.
+
+1. Set the new `version` in each package you're releasing. If `server` or `ui`
+   needs the new `core`, update their `@ontoverse/core` range too.
+2. Run `yarn install`, commit and push.
+3. Build and check: `yarn build:packages && yarn ci`
+4. Preview the contents of each package: `npm pack --dry-run` (in its folder)
+5. Log in with `npm login`, then publish the packages you're releasing, `core`
+   first:
+
+   ```bash
+   (cd packages/ontoverse && npm publish --access public)
+   (cd packages/server    && npm publish --access public)
+   (cd packages/ui        && npm publish --access public)
+   ```
+
+6. Verify with `npm view @ontoverse/core version` (and `server`, `ui`), then tag
+   the release: `git tag vX.Y.Z && git push origin vX.Y.Z`
+
+Publishing uploads your local `dist/`, not the code on GitHub, so always build
+from a clean, committed tree. Only `dist` is published (`files: ["dist"]`),
+along with `package.json`, `README.md` and `LICENSE`.
+
+Notes on the packages:
+
 - **Peer dependencies (host provides them):**
   - `@ontoverse/core` → `d3`, `zustand`
   - `@ontoverse/ui` → `react`, `react-dom`, `@mui/material`, `@mui/icons-material`,
