@@ -31,9 +31,10 @@
     "neo4j-driver": "^5.8.0"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
     "neo4j-driver": "^5.8.0",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
-    "vitest": "^2.1.0"
+    "vitest": "^4.1.12"
   }
 }
