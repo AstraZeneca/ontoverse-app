@@ -1,5 +1,7 @@
 # Docker Build and Test Guide
 
+> **Monorepo note:** The Next.js app lives in `apps/ontoverse-demo-app/`. The root `Dockerfile` builds only that app (a standalone install with its own `yarn.lock`, using the `@ontoverse/*` packages from npm) and runs it from that directory.
+
 ## Prerequisites
 - Docker installed and running
 
@@ -17,28 +19,28 @@ docker build -t odsp-ontoverse:v1.0.0 .
 
 ## Running the Docker Container
 
-### Basic Run (Port 80 - nginx)
+### Basic Run (host port 80 to nginx)
 ```bash
-docker run -p 80:80 odsp-ontoverse:latest
+docker run -p 80:8080 odsp-ontoverse:latest
 ```
 
 ### Run with Environment Variables
 ```bash
-docker run -p 80:80 \
+docker run -p 80:8080 \
   -e CONFIG_ID=SMALL \
   odsp-ontoverse:latest
 ```
 
 ### Run in Detached Mode (Background)
 ```bash
-docker run -d -p 80:80 --name ontoverse-app odsp-ontoverse:latest
+docker run -d -p 80:8080 --name ontoverse-app odsp-ontoverse:latest
 ```
 
 ### Run with Environment File (Recommended)
 
 **Option 1: Use your existing `.env.local` file**
 ```bash
-docker run -p 80:80 --env-file .env.local --name ontoverse-app odsp-ontoverse:latest
+docker run -p 80:8080 --env-file apps/ontoverse-demo-app/.env.local --name ontoverse-app odsp-ontoverse:latest
 ```
 
 **Option 2: Create a `.env.docker` file**
@@ -58,7 +60,7 @@ CONFIG_ID=MEDIUM
 
 Then run:
 ```bash
-docker run -p 80:80 --env-file .env.docker --name ontoverse-app odsp-ontoverse:latest
+docker run -p 80:8080 --env-file .env.docker --name ontoverse-app odsp-ontoverse:latest
 ```
 
 **Required Environment Variables:**
@@ -177,56 +179,18 @@ docker images odsp-ontoverse
 ### Run with Different Port
 If port 80 is already in use:
 ```bash
-docker run -p 8080:80 odsp-ontoverse:latest
+docker run -p 8080:8080 odsp-ontoverse:latest
 # Then access at http://localhost:8080
 ```
 
-**Note:** The application uses nginx as a reverse proxy to the Next.js server. Nginx listens on port 80 inside the container and proxies requests to the Next.js server running on port 3000 internally.
+**Note:** The application uses nginx as a reverse proxy to the Next.js server. Nginx listens on port 8080 inside the container and proxies requests to the Next.js server running on port 3000 internally. The container runs as a non-root user (UID 1000).
 
 ## Quick Test Script
 
-Save this as `test-docker.sh`:
+[`test-docker.sh`](./test-docker.sh) builds the image, starts it on port 80
+against a Neo4j on your host, and checks that it responds. Pass the database
+password as the first argument:
 
 ```bash
-#!/bin/bash
-
-IMAGE_NAME="odsp-ontoverse:latest"
-CONTAINER_NAME="ontoverse-test"
-
-echo "Building Docker image..."
-docker build -t $IMAGE_NAME .
-
-if [ $? -eq 0 ]; then
-    echo "Build successful!"
-    
-    echo "Stopping any existing container..."
-    docker stop $CONTAINER_NAME 2>/dev/null
-    docker rm $CONTAINER_NAME 2>/dev/null
-    
-    echo "Starting container..."
-    docker run -d -p 3000:3000 --name $CONTAINER_NAME $IMAGE_NAME
-    
-    echo "Waiting for container to start..."
-    sleep 5
-    
-    echo "Testing application..."
-    if curl -f http://localhost:3000 > /dev/null 2>&1; then
-        echo "✅ Application is running successfully!"
-        echo "Access it at: http://localhost:3000"
-    else
-        echo "❌ Application failed to start. Check logs:"
-        docker logs $CONTAINER_NAME
-    fi
-else
-    echo "❌ Build failed!"
-    exit 1
-fi
+./test-docker.sh your-password
 ```
-
-Make it executable and run:
-```bash
-chmod +x test-docker.sh
-./test-docker.sh
-```
-
-

@@ -17,7 +17,7 @@ if [ $? -eq 0 ]; then
     docker rm $CONTAINER_NAME 2>/dev/null
     
     echo "Starting container with environment variables..."
-    docker run -d -p 80:80 \
+    docker run -d -p 80:8080 \
         -e DB_SCHEME=neo4j \
         -e DB_HOST=host.docker.internal \
         -e DB_PORT=7687 \

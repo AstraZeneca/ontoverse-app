@@ -1,175 +1,270 @@
-![Ontoverse Logo](./public/ontoverse_logo.svg)
+![Ontoverse Logo](./apps/ontoverse-demo-app/public/ontoverse_logo.svg)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 ![Maturity level-0](https://img.shields.io/badge/Maturity%20Level-ML--0-red)
 [![arXiv](https://img.shields.io/badge/arXiv-2408.03339-b31b1b.svg)](https://arxiv.org/abs/2408.03339)
 
-![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?logo=typescript)
-![React](https://img.shields.io/badge/React-18.2-61DAFB?logo=react)
-![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![Neo4j](https://img.shields.io/badge/Neo4j-4.0+-008CC1?logo=neo4j)
-![Material-UI](https://img.shields.io/badge/Material--UI-5-007FFF?logo=mui)
 ![D3.js](https://img.shields.io/badge/D3.js-7-F9A03C?logo=d3.js)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)
 
+**Ontoverse** is a **white-label platform for exploring any connected data as an
+interactive, cartographic graph.** Items and collections are laid out in a
+zoomable map; users filter, select, and connect related entities. You compose
+your own "verse" by importing components, passing one config object, and
+supplying data.
 
-**Ontoverse** is a knowledge management platform designed to visualize and explore scientific literature in an intuitive, cartographic manner. The system transforms bibliographic collections into interactive network visualizations where papers are connected based on conceptual similarity and topic occupancy, enabling researchers to discover relationships, identify research trends, and navigate related work within their domain.
-The Ontoverse consists of the ontoverse-kg-choreographer, a knowledge graph generation pipeline which transforms bibliographic data into a rich, queryable knowledge graph architecture, and the ontoverse-app which enables the cartographic visualization. 
+## Monorepo layout
 
-## Description
+This is a **Yarn workspaces monorepo** for the three packages. The apps under `apps/` are
+**standalone installs**: they use the published `@ontoverse/*` packages from npm and have
+their own `yarn.lock`, so they only see released versions of the packages.
 
-The purpose of Ontoverse is:
+| Path | Package | Role |
+|------|---------|------|
+| [`packages/ontoverse`](./packages/ontoverse/) | **`@ontoverse/core`** | Domain-neutral engine: types, config schema, id-based shared-selection reducer, D3 `GraphRuntime`, Zustand stores, typed API clients. **No React, no MUI.** |
+| [`packages/ui`](./packages/ui/) | **`@ontoverse/ui`** | All React: `OntoverseApp`, `AppShell`, `OntoverseMap`/`LeafMap`/`FolderTreeView`, `AppBar`, `RightDrawer`, `Filter`, `DetailsPanel`, modals, `ConfigPanel`. |
+| [`packages/server`](./packages/server/) | **`@ontoverse/server`** | Schema-safe, transactional Neo4j route factories (`createItemsRoute`, `createNodeRoute`, `createConnectionRoute`) + Cypher builders. Server-only. |
+| [`apps/ontoverse-demo-app`](./apps/ontoverse-demo-app/) | `ontoverse-demo-app` | The Ontoverse sandbox, loading graph data from Neo4j. The default app wired into the root scripts and Docker build. |
+| [`apps/starter-verse`](./apps/starter-verse/) | `starter-verse` | A **minimal** white-label example: one config, a static fixture, generic chrome, no Neo4j. Proves the packages are domain-neutral. |
 
-- **Visual Literature Exploration**: Transform large collections of scientific papers into navigable knowledge graphs where conceptual relationships are visually apparent
-- **Concept-Based Discovery**: Connect papers through shared biomedical concepts (entities like diseases, genes, proteins, drugs) rather than simple keyword matching
-- **Research Landscape Mapping**: Reveal the structure and topology of research domains, showing how different topics and papers relate to one another
-- **Enhanced Literature Review**: Enable researchers to quickly identify related work, find papers on similar topics, and understand the conceptual landscape of their field
+See also: [packages/README.md](./packages/README.md) · [apps/README.md](./apps/README.md)
 
-The Ontoverse app is a Next.js-based web application that combines frontend and backend functionality into a single unified framework.
-The application uses D3.js for graph visualization and Material-UI for the user interface, providing an intuitive way to explore complex research relationships.
+## How composition works
 
-## Software Requirements
+A verse is built from three inputs — **config**, **data**, and a **shell** that
+arranges generic chrome:
 
-### Supported Platforms
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  your app (Next.js)                                                │
+│                                                                    │
+│   config ─┐                                                        │
+│   data  ──┤►  <OntoverseApp config data selection …>               │
+│   sel.  ──┘        │  (context: graphData, selection, config)      │
+│                    ▼                                               │
+│        ┌─────────── @ontoverse/ui ────────────┐                    │
+│        │  <AppShellProvider>                   │                    │
+│        │    <AppBar/> <RightDrawer top=Filter  │                    │
+│        │       bottom=DetailsPanel/>           │                    │
+│        │    <ConnectModal/> <ConfigPanel/>     │                    │
+│        │    <VisualisationStack>               │                    │
+│        │       <OntoverseMap/> (D3 pack graph) │                    │
+│        │       <LeafMap/>      (Leaflet map)   │                    │
+│        │       <FolderTreeView/> (tree)        │                    │
+│        └───────────────────────────────────────┘                    │
+│                                                                    │
+│   /api/items  ◄── createItemsRoute (@ontoverse/server → Neo4j)     │
+└──────────────────────────────────────────────────────────────────┘
+```
 
-- **Operating System**: Linux, macOS, Windows
-- **Node.js**: Version 18 or higher
-- **Package Manager**: npm or yarn
+**Key ideas**
 
-### Required Dependencies
+- **Controlled selection.** The host holds `selection` state and passes it in.
+  Selection is **id-based and app-global**, so selecting an item in one graph
+  highlights it in every other graph and panel — including across a D3 map and a
+  Leaflet map on the same page (**multi-graph shared selection**).
+- **Per-graph runtime.** Each graph view owns an independent `GraphRuntime`
+  (zoom, SVG, hierarchy) so multiple graphs coexist without global-state clashes.
+- **Config-driven, domain-neutral core.** DB labels, relationship names, and
+  connection types live in `Config` (see `@ontoverse/core/config`). The engine
+  only knows semantic `EdgeKind`s; your data adapter maps DB strings onto them.
+- **Tiered customization.** Use the generic `Filter`/`DetailsPanel` as-is, pass
+  `sortOptions`/`itemDefinitions` for light domain flavor, or drop in fully
+  custom components — all against the same public API.
+- **`?config=true` gating.** Config surfaces (the `ConfigPanel` and its toggle)
+  stay hidden unless the URL contains `?config=true`.
 
-- **Neo4j Database**: A running Neo4j instance (version 4.0 or higher recommended)
-- **Node.js**: 18.x or higher
-- **npm**: 9.x or higher (or yarn equivalent)
+## Quick start — run the demos
 
-### Optional Dependencies
+### Requirements
 
-- Docker (for containerized deployment)
-- nginx (for production deployment)
+- Node.js 20.9+ (`.nvmrc` pins 24)
+- Yarn 1.x
+- (demo apps only) Neo4j 4.0+ with an Ontoverse graph loaded
 
-## How to Use / Run the Code
-
-### Installation
-
-1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd odsp-ontoverse
+cd ontoverse-app
+yarn install                 # the packages (workspaces)
+yarn install:apps            # each app's own dependencies, from npm
+yarn build:packages          # only needed to work on the packages
 ```
 
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Create a `.env.local` file in the root directory:
-```bash
-cp .env.example .env.local
-```
-
-4. Configure your Neo4j database connection in `.env.local`:
-```env
-DB_SCHEME=neo4j
-DB_HOST=localhost
-DB_PORT=7687
-DB_USERNAME=neo4j
-DB_PASSWORD=your-password
-DB_DATABASE=neo4j
-CONFIG_ID=MEDIUM
-```
-
-### Development
-
-Run the development server:
+**Ontoverse demo** (primary app, needs Neo4j):
 
 ```bash
-npm run dev
+cp apps/ontoverse-demo-app/.env.example apps/ontoverse-demo-app/.env.local
+# edit .env.local with your Neo4j settings, then:
+yarn dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the application.
-
-### Building for Production
-
-Build the application:
+**Starter verse** (zero infra — serves a bundled sample graph):
 
 ```bash
-npm run build
+yarn dev --app starter-verse       # http://localhost:3001
 ```
 
-Start the production server:
+Append `?config=true` to the starter verse URL to reveal its config panel.
 
-```bash
-npm start
-```
+## Working on the packages
 
-### Docker Deployment
+The apps use the **published** packages from npm, not the code in `packages/`. So a
+change under `packages/` does not show up in an app until you publish a new version
+(see [Publishing the packages](#publishing-the-packages)) and raise the version
+range in the app's `package.json`.
 
-Build the Docker image:
+To try an unpublished change in an app first, pack the packages and install the
+`.tgz` files in the app — see
+[Testing unpublished builds](./packages/README.md#testing-unpublished-builds-in-another-project).
+`yarn build:packages`, `yarn test` and `yarn type-check` still work on the packages
+themselves.
+
+## Quick start — compose your own verse
+
+1. **Define config** with `createOntoverseConfig` — brand, Neo4j schema names,
+   and one or more connection types:
+
+   ```ts
+   // lib/myConfig.ts
+   import { createOntoverseConfig, ONTOVERSE_PRESETS } from "@ontoverse/core/config";
+
+   export const myConfig = createOntoverseConfig(ONTOVERSE_PRESETS.MEDIUM, {
+     brand: { primary: "MY VERSE" },
+     schema: { itemLabel: "Thing", collectionLabel: "Group", /* … */ },
+     connections: {
+       defaultType: "link",
+       types: {
+         link: { relationshipType: "LINKED_TO", label: "Link", canCreate: true },
+         // `description` is shown in the type pickers, `selectedColor` is the
+         // colour the type's edges are drawn in, and `allowBidirectional: false`
+         // keeps the link one-way (omit it to let the user choose per link).
+         referral: {
+           relationshipType: "REFERS_TO",
+           label: "Refers to",
+           description: "One-way referral from the sender to the receiver",
+           allowBidirectional: false,
+           selectedColor: "#dc2626",
+         },
+       },
+     },
+   });
+   ```
+
+2. **Wire the app** — pass config, data, and controlled selection into
+   `OntoverseApp`, and arrange the shell (see
+   [`apps/starter-verse`](./apps/starter-verse/) for the smallest complete
+   example).
+
+3. **Serve data** — either point `config.api.items` at your own endpoint or use
+   `createItemsRoute` from `@ontoverse/server` for a schema-safe Neo4j route.
+
+## Scripts (from repo root)
+
+| Command | Description |
+|---------|-------------|
+| `yarn build:packages` | Build `@ontoverse/core`, `/server`, `/ui` |
+| `yarn pack:packages` | Build the packages and pack them as `.tgz` files in `tarballs/` (macOS/Linux) |
+| `yarn install:apps` | Install each app's dependencies (apps are not workspaces) |
+| `yarn dev` | Start the default app (`ontoverse-demo-app`, port 3000) |
+| `yarn dev --app <name>` | Start a specific app, e.g. `yarn dev --app starter-verse` |
+| `yarn build` | Build the default app (`--app <name>` to pick another) |
+| `yarn start` | Serve the default app (`--app <name>` to pick another) |
+| `yarn lint` | Lint the default app (`--app <name>` to pick another) |
+| `yarn type-check` | TypeScript check for core/server/ui and both apps |
+| `yarn test` | Vitest for core/server/ui |
+| `yarn ci` | `type-check` + `test` |
+
+> **Choosing an app.** `yarn dev`, `build`, `start`, and `lint` accept
+> `--app <name>` (default `ontoverse-demo-app`). Any folder under `apps/` with
+> a `package.json` is a valid target — run without a valid `--app` to see the
+> list. Each task runs inside the app's own folder (`yarn --cwd apps/<name> …`).
+
+## Publishing the packages
+
+`@ontoverse/core`, `@ontoverse/server` and `@ontoverse/ui` are published to npm
+under Apache-2.0. You need publish rights in the `ontoverse` npm organization
+and two-factor authentication on your npm account.
+
+A published version can't be reused, so every release needs a new version.
+
+1. Set the new `version` in each package you're releasing. If `server` or `ui`
+   needs the new `core`, update their `@ontoverse/core` range too.
+2. Run `yarn install`, commit and push.
+3. Build and check: `yarn build:packages && yarn ci`
+4. Preview the contents of each package: `npm pack --dry-run` (in its folder)
+5. Log in with `npm login`, then publish the packages you're releasing, `core`
+   first:
+
+   ```bash
+   (cd packages/ontoverse && npm publish --access public)
+   (cd packages/server    && npm publish --access public)
+   (cd packages/ui        && npm publish --access public)
+   ```
+
+6. Verify with `npm view @ontoverse/core version` (and `server`, `ui`), then tag
+   the release: `git tag vX.Y.Z && git push origin vX.Y.Z`
+
+Publishing uploads your local `dist/`, not the code on GitHub, so always build
+from a clean, committed tree. Only `dist` is published (`files: ["dist"]`),
+along with `package.json`, `README.md` and `LICENSE`.
+
+Notes on the packages:
+
+- **Peer dependencies (host provides them):**
+  - `@ontoverse/core` → `d3`, `zustand`
+  - `@ontoverse/ui` → `react`, `react-dom`, `@mui/material`, `@mui/icons-material`,
+    `@emotion/react`, `@emotion/styled`, `d3`, `zustand`, `leaflet`,
+    `react-leaflet`, `react-virtuoso`
+  - `@ontoverse/server` → `neo4j-driver`
+- **Subpath exports on `@ontoverse/core`** keep server/RSC code React-free:
+  - `@ontoverse/core` — full client API
+  - `@ontoverse/core/config` — config schema + presets (client-free)
+  - `@ontoverse/core/model` — data-model types (client-free)
+  - `@ontoverse/core/selection` — shared-selection reducer
+- **`@ontoverse/ui` is client-side.** Its build injects a `"use client"` banner;
+  consume it from client components / behind `next/dynamic`.
+- **Next.js consumers** should list the packages under `transpilePackages`.
+
+## Docker
 
 ```bash
 docker build -t ontoverse:latest .
+docker run -p 80:8080 \
+  -e DB_SCHEME=neo4j -e DB_HOST=your-host -e DB_PORT=7687 \
+  -e DB_USERNAME=neo4j -e DB_PASSWORD=your-password \
+  -e DB_DATABASE=neo4j ontoverse:latest
 ```
 
-Run the container:
+See [DOCKER_TEST.md](./DOCKER_TEST.md) for details.
 
-```bash
-docker run -p 80:80 --env-file .env.local ontoverse:latest
-```
+## Documentation
 
-See `DOCKER_TEST.md` for more detailed Docker instructions.
-
-## Project Structure
-
-- `app/` - Next.js app directory (pages, layouts, API routes)
-- `components/` - React components
-- `lib/` - Shared utilities and libraries
-  - `neo4j/` - Neo4j database utilities
-  - `items/` - Item data models, adapters, and app-bound types
-  - `utils/` - Utility functions
-  - `state/` - State management
-- `model/` - Data models and types
-- `public/` - Static assets
-
-## API Routes
-
-- `/api/items` - GET endpoint to fetch graph data from Neo4j
-
-## Environment Variables
-
-- `DB_SCHEME` - Neo4j connection scheme (neo4j, neo4j+s, neo4j+ssc)
-- `DB_HOST` - Neo4j host address
-- `DB_PORT` - Neo4j port (default: 7687)
-- `DB_USERNAME` - Neo4j username
-- `DB_PASSWORD` - Neo4j password
-- `DB_DATABASE` - Neo4j database name
-- `CONFIG_ID` - Application configuration ID (SMALL, MEDIUM). Default: MEDIUM
-
-## Migration from Separate Frontend/Backend
-
-This project has been migrated from a separate NestJS backend and React frontend to a unified Next.js application. See `MIGRATION_SUMMARY.md` for details.
+- [packages/ontoverse/README.md](./packages/ontoverse/README.md) — `@ontoverse/core` API
+- [packages/ui/README.md](./packages/ui/README.md) — `@ontoverse/ui` components
+- [packages/server/README.md](./packages/server/README.md) — `@ontoverse/server` route factories
+- [apps/ontoverse-demo-app/README.md](./apps/ontoverse-demo-app/README.md) — primary demo setup and API routes
+- [apps/starter-verse/README.md](./apps/starter-verse/README.md) — minimal composition walkthrough
 
 ## License
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
+Apache License 2.0 — see [LICENSE](./LICENSE).
 
 ## Contributing
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Authors
 
-See [AUTHORS.md](AUTHORS.md) for the list of authors and maintainers.
-
+See [AUTHORS.md](./AUTHORS.md).
 
 ## Citation
- 
-If you use the Ontoverse, please cite
- 
-**The Ontoverse: Democratising Access to Knowledge Graph-based Data Through a Cartographic Interface**  
 
-Johannes Zimmermann, Dariusz Wiktorek, Thomas Meusburger, Miquel Monge-Dalmau, Antonio Fabregat, Alexander Jarasch, Günter Schmidt, Jorge S. Reis-Filho, T. Ian Simpson  
+**The Ontoverse: Democratising Access to Knowledge Graph-based Data Through a Cartographic Interface**
 
-*arXiv preprint arXiv:2408.03339* (2024)  
+Johannes Zimmermann, Dariusz Wiktorek, Thomas Meusburger, Miquel Monge-Dalmau, Antonio Fabregat, Alexander Jarasch, Günter Schmidt, Jorge S. Reis-Filho, T. Ian Simpson
+
+*arXiv preprint arXiv:2408.03339* (2024)
 
 [[arXiv]](https://arxiv.org/abs/2408.03339) [[PDF]](https://arxiv.org/pdf/2408.03339)
- 

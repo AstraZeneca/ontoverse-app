@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["dom", "dom.iterable", "ES2020"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "baseUrl": ".",
+    "paths": {
+      "@/components/graphs/*": ["./src/graph/*"],
+      "@/components/maps/*": ["./src/maps/components/*"],
+      "@/components/visualizations/*": ["./src/visualizations/*"],
+      "@/components/ZoomWidget": ["./src/ZoomWidget"],
+      "@/components/layout/DrawerHeader": ["./src/lib/layout"],
+      "@/components/GraphDataContext": ["./src/context/OntoverseContext"],
+      "@/lib/layout": ["./src/lib/layout"],
+      "@/lib/maps/*": ["./src/maps/*"],
+      "@/lib/items/*": ["./src/items/*"],
+      "@/lib/state/*": ["./src/selection/*"],
+      "@/lib/config": ["./src/lib/config"],
+      "@/lib/env": ["./src/lib/env"],
+      "@/lib/utils/*": ["./src/lib/utils/*"],
+      "@/model/*": ["./src/model/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

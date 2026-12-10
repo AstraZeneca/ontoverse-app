@@ -1,42 +1,50 @@
 {
-  "name": "odsp-ontoverse",
-  "version": "1.0.1",
+  "name": "ontoverse-monorepo",
+  "version": "2.0.0",
   "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "dev": "node scripts/run-app.mjs dev",
+    "dev:core": "yarn workspace @ontoverse/core dev",
+    "install:apps": "for a in apps/*/; do (cd $a && yarn install) || exit 1; done",
+    "build:packages": "yarn workspace @ontoverse/core build && yarn workspace @ontoverse/server build && yarn workspace @ontoverse/ui build",
+    "pack:packages": "yarn build:packages && mkdir -p tarballs && for p in ontoverse server ui; do (cd packages/$p && npm pack --pack-destination ../../tarballs) || exit 1; done",
+    "build": "node scripts/run-app.mjs build",
+    "start": "node scripts/run-app.mjs start",
+    "lint": "node scripts/run-app.mjs lint",
+    "type-check": "yarn workspace @ontoverse/core type-check && yarn workspace @ontoverse/server type-check && yarn workspace @ontoverse/ui type-check && yarn --cwd apps/ontoverse-demo-app type-check && yarn --cwd apps/starter-verse type-check",
+    "test": "yarn workspace @ontoverse/core test && yarn workspace @ontoverse/server test && yarn workspace @ontoverse/ui test",
+    "test:watch": "yarn workspace @ontoverse/core test:watch",
+    "ci": "yarn type-check && yarn test"
   },
   "dependencies": {
+    "@babel/core": "^7.28.0",
     "@emotion/react": "^11.9.3",
     "@emotion/styled": "^11.9.3",
-    "@mui/icons-material": "^5.8.4",
-    "@mui/material": "^5.8.6",
-    "@mui/styled-engine-sc": "^5.8.0",
-    "compression": "^1.7.4",
+    "@mui/icons-material": "^5.18.0",
+    "@mui/material": "^5.18.0",
+    "@types/react": "^19.3.0",
     "d3": "^7.6.1",
-    "next": "^14.0.0",
+    "leaflet": "^1.9.4",
     "neo4j-driver": "^5.8.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
+    "react-leaflet": "^5.0.0",
     "react-virtuoso": "^4.3.11",
-    "styled-components": "^5.3.5",
     "zustand": "^4.4.1"
   },
   "devDependencies": {
-    "@types/compression": "^1.7.5",
-    "@types/d3": "^7.4.0",
-    "@types/node": "^20.0.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@types/styled-components": "^5.1.25",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "eslint": "^8.0.0",
-    "eslint-config-next": "^14.0.0",
     "typescript": "^5.0.0"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "resolutions": {
+    "yaml": "^1.10.3"
   }
 }
-
