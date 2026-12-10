@@ -4,18 +4,18 @@
   "private": true,
   "license": "Apache-2.0",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "packages/*"
   ],
   "scripts": {
     "dev": "node scripts/run-app.mjs dev",
     "dev:core": "yarn workspace @ontoverse/core dev",
+    "install:apps": "for a in apps/*/; do (cd $a && yarn install) || exit 1; done",
     "build:packages": "yarn workspace @ontoverse/core build && yarn workspace @ontoverse/server build && yarn workspace @ontoverse/ui build",
     "pack:packages": "yarn build:packages && mkdir -p tarballs && for p in ontoverse server ui; do (cd packages/$p && npm pack --pack-destination ../../tarballs) || exit 1; done",
     "build": "node scripts/run-app.mjs build",
     "start": "node scripts/run-app.mjs start",
     "lint": "node scripts/run-app.mjs lint",
-    "type-check": "yarn workspace @ontoverse/core type-check && yarn workspace @ontoverse/server type-check && yarn workspace @ontoverse/ui type-check && yarn workspace ontoverse-demo-app type-check && yarn workspace starter-verse type-check",
+    "type-check": "yarn workspace @ontoverse/core type-check && yarn workspace @ontoverse/server type-check && yarn workspace @ontoverse/ui type-check && yarn --cwd apps/ontoverse-demo-app type-check && yarn --cwd apps/starter-verse type-check",
     "test": "yarn workspace @ontoverse/core test && yarn workspace @ontoverse/server test && yarn workspace @ontoverse/ui test",
     "test:watch": "yarn workspace @ontoverse/core test:watch",
     "ci": "yarn type-check && yarn test"

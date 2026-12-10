@@ -1,4 +1,4 @@
-import { GraphNodeType } from "@/model/GraphDataModel";
+import { GraphNodeType } from "@ontoverse/core/model";
 
 export const brakeStringIntoLines = (str:string,  output:string[]=[], maxLineLength:number=40, maxLines:number=3 ):string[] => {
 

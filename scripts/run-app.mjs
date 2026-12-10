@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Root-level app runner. Lets you pick which app workspace a task targets:
+// Root-level app runner. Lets you pick which app under apps/ a task targets:
 //
-//   yarn dev                     -> runs the default app (ontoverse-demo-app)
+//   yarn dev                        -> runs the default app (ontoverse-demo-app)
 //   yarn dev --app starter-verse    -> runs starter-verse instead
-//   yarn build --app starter-verse  -> builds packages, then starter-verse
+//   yarn build --app starter-verse  -> builds starter-verse
 //   yarn start --app starter-verse  -> serves starter-verse
 //
+// Apps are standalone installs (not root workspaces): they depend on the
+// published @ontoverse/* packages from npm and have their own yarn.lock, so each
+// task runs inside the app's own folder (`yarn --cwd apps/<name> <task>`).
+// Install an app's dependencies first: `yarn install:apps`.
 // Usage: node scripts/run-app.mjs <task> [--app <name>]
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -16,7 +20,7 @@ const DEFAULT_APP = "ontoverse-demo-app";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appsDir = path.join(repoRoot, "apps");
 
-/** Every apps/* directory that is a real workspace (has a package.json). */
+/** Every apps/* directory that is a real app (has a package.json). */
 function listApps() {
   return readdirSync(appsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -50,13 +54,15 @@ for (let i = 1; i < argv.length; i++) {
 if (!app) fail("`--app` was given without a value.");
 if (!listApps().includes(app)) fail(`Unknown app "${app}".`);
 
-// Map each task to the shell command run from the repo root.
+// Map each task to the shell command run from the repo root. Each runs the app's
+// own package.json script, in the app's folder.
+const appCommand = (script) => `yarn --cwd apps/${app} ${script}`;
 const commands = {
-  dev: `concurrently -n core,ui,${app} -c blue,magenta,green "yarn workspace @ontoverse/core dev" "yarn workspace @ontoverse/ui dev" "yarn workspace ${app} dev"`,
-  build: `yarn build:packages && yarn workspace ${app} build`,
-  start: `yarn workspace ${app} start`,
-  lint: `yarn workspace ${app} lint`,
-  "type-check": `yarn workspace ${app} type-check`,
+  dev: appCommand("dev"),
+  build: appCommand("build"),
+  start: appCommand("start"),
+  lint: appCommand("lint"),
+  "type-check": appCommand("type-check"),
 };
 
 const command = commands[task];

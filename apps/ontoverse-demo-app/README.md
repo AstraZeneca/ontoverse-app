@@ -1,11 +1,11 @@
 # ontoverse-demo-app
 
-The original Ontoverse sandbox from `main`, hosted as the default Next.js app
-in this monorepo. It loads graph data from Neo4j and keeps the original
+The Ontoverse sandbox. It loads graph data from Neo4j and keeps the original
 `Paper`/`PaperClone` `/api/items` query.
 
-A package-based composition example lives in
-[`../starter-verse`](../starter-verse/).
+It uses the published `@ontoverse/core` and `@ontoverse/ui` npm packages instead of
+its own copy of the engine and UI. It is installed on its own (it is not a root
+workspace), so run `yarn install` inside this folder; it has its own `yarn.lock`.
 
 ## Prerequisites
 
@@ -18,15 +18,15 @@ Database dump: [`demoKG/ontoversesandbox.dump`](./demoKG/ontoversesandbox.dump).
 ## Setup
 
 ```bash
+cd apps/ontoverse-demo-app
 yarn install
-cp apps/ontoverse-demo-app/.env.example apps/ontoverse-demo-app/.env.local
+cp .env.example .env.local
 ```
 
 Edit `.env.local` with Neo4j credentials, then:
 
 ```bash
 yarn dev
-# or: yarn workspace ontoverse-demo-app dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).

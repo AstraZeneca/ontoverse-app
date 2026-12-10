@@ -5,7 +5,8 @@ import {
   CollectionNodeType,
   GraphNodeType,
   NodeKind,
-} from "@/model/GraphDataModel";
+  TreeNode as CoreTreeNode,
+} from "@ontoverse/core/model";
 import { ItemProps, CollectionProps } from "./domain-types";
 import { getTreeStats } from "./Stats";
 
@@ -18,10 +19,7 @@ export interface LinkType {
   properties: { edgeWeight?: number };
 }
 
-export type TreeNode = CollectionNodeType<CollectionProps> & {
-  collectionLeaf: boolean;
-  children?: (TreeNode | BasicItemNode)[];
-};
+export type TreeNode = CoreTreeNode<ItemProps, CollectionProps>;
 
 export type { BasicItemNode };
 

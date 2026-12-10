@@ -7,12 +7,17 @@ a data source, and a thin shell that arranges generic chrome from
 
 ## Run it
 
+This app is a **standalone install**: it uses the published `@ontoverse/core` and
+`@ontoverse/ui` packages from npm and has its own `yarn.lock` (it is not a root
+workspace, so changes under `packages/` do not reach it until they are published).
+
 ```bash
-# from the monorepo root
+cd apps/starter-verse
 yarn install
-yarn build:packages          # build @ontoverse/core, /server, /ui
-yarn workspace starter-verse dev   # http://localhost:3001
+yarn dev                     # http://localhost:3001
 ```
+
+Or from the monorepo root: `yarn install:apps` once, then `yarn dev --app starter-verse`.
 
 Add `?config=true` to the URL to reveal the config panel (hidden by default).
 

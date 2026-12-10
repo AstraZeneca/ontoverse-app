@@ -7,17 +7,14 @@ components live in [`@ontoverse/ui`](../ui/), which depends on this package.
 Built with [tsup](https://tsup.egoist.dev/) and consumed by Next.js apps via
 `transpilePackages`.
 
-## Install (within this monorepo)
+## Install
 
-```json
-{
-  "dependencies": {
-    "@ontoverse/core": "*"
-  }
-}
+```bash
+yarn add @ontoverse/core
 ```
 
-Run `yarn install` from the repository root.
+Apps in this repo install it from npm like any other project. Inside `packages/`
+it is a Yarn workspace, built with `yarn install` from the repository root.
 
 ## Build
 

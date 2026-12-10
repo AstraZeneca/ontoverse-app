@@ -30,7 +30,7 @@ cat /usr/share/nginx/html/env-config.js
 # the container exits too, so Kubernetes restarts it and the error is visible.
 echo "Starting Next.js server..."
 cd "${APP_DIR}"
-/app/node_modules/.bin/next start &
+./node_modules/.bin/next start &
 NEXTJS_PID=$!
 
 echo "Starting Nginx..."

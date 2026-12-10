@@ -6,7 +6,15 @@ import {
   VisualisationStack,
   OntoverseMap,
   FolderTreeView,
+  type ZoomTransform,
 } from "@ontoverse/ui";
+
+/**
+ * The map only zooms to fit the whole graph on load when its initial zoom is all
+ * zeros; the package's own default (k = 1) leaves the view at the origin, so the
+ * graph sits to the right and partly off screen.
+ */
+const FIT_TO_VIEW: ZoomTransform = { x: 0, y: 0, k: 0 };
 
 /**
  * The visualization surface. A `VisualisationStack` swaps between any number of
@@ -26,6 +34,7 @@ export default function StarterComposer({
           supportsZoomControls
           supportsConnectionFilter
           supportsLabelVisibility
+          initialZoom={FIT_TO_VIEW}
         />
         <FolderTreeView id="hierarchy-tree" label="Tree" />
       </VisualisationStack>

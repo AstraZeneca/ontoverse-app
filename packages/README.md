@@ -1,6 +1,6 @@
 # Packages
 
-Shared, publishable libraries used by apps in this monorepo.
+Publishable libraries. The apps under `apps/` use the versions published to npm.
 
 ## Workspaces
 
@@ -21,14 +21,16 @@ their `dist/` output:
 yarn build:packages   # core → server → ui
 ```
 
-The root `yarn build` script runs this automatically before building `ontoverse-demo-app`.
+The apps use the packages published to npm, not these local builds, so a change here
+only reaches an app after a new version is published and the app's dependency is updated.
 See the [root README](../README.md#publishing-the-packages) for publishing notes
 (peer deps, subpath exports, `"use client"`).
 
 ## Testing unpublished builds in another project
 
-To try the packages in a separate project before they are published to npm,
-install them from `.tgz` files.
+To try the packages in a separate project — or in one of the apps under `apps/`,
+which otherwise use the npm versions — before they are published, install them from
+`.tgz` files.
 
 1. In this repo, run `yarn install` and then `yarn pack:packages`. The files are
    written to `tarballs/`.

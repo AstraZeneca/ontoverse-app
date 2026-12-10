@@ -1,18 +1,36 @@
 import { LowHigh, RawNode, RawRelationship } from '@/lib/neo4j/neo4j-types';
 import {
-  APP_GROUP,
   CollectionNodeType,
-  DB_LABEL,
   EdgeFromServer,
+  EdgeKind,
   GraphData,
   GraphNodeType,
   NodeKind,
-} from '@/model/GraphDataModel';
+} from '@ontoverse/core/model';
+import { demoSchema } from '@/lib/ontoverseConfig';
 import { ItemProps, CollectionProps } from './domain-types';
 import { TreeNode } from './HierarchyPositioning';
 import { brakeStringIntoLines, truncateItemAuthors } from '@/lib/utils/srtingUtils';
 
 export type { GraphData };
+
+/** Neo4j label strings (the DB schema) and the engine's group names. */
+const DB_LABEL = {
+  Collection: demoSchema.collectionLabel,
+  Item: demoSchema.itemLabel,
+  Clone: demoSchema.cloneLabel,
+} as const;
+
+const APP_GROUP = { Collection: 'Collection', Item: 'Item', Clone: 'Clone' } as const;
+
+/** Translate this app's Neo4j relationship names to the engine's domain-neutral EdgeKind. */
+const EDGE_KIND_BY_RELATIONSHIP: Record<string, EdgeKind> = {
+  [demoSchema.memberOfRelationship]: EdgeKind.MEMBERSHIP,
+  [demoSchema.parentOfRelationship]: EdgeKind.HIERARCHY,
+  [demoSchema.cloneLinkRelationship]: EdgeKind.CLONE_LINK,
+  [demoSchema.similarityCrossRelationship]: EdgeKind.SIMILARITY_CROSS,
+  [demoSchema.similarityWithinRelationship]: EdgeKind.SIMILARITY_WITHIN,
+};
 
 const lowToNumber = (v: LowHigh | number | undefined): number => {
   if (v === undefined || v === null) return 0;
@@ -79,7 +97,7 @@ const convertToEdgeType = (item: RawRelationship): EdgeFromServer => {
   const weight = item.properties?.edgeWeight?.low ?? 1;
   return {
     id: item.identity.low,
-    type: item.type as EdgeFromServer['type'],
+    type: EDGE_KIND_BY_RELATIONSHIP[item.type] ?? EdgeKind.CUSTOM_CONNECTION,
     source: item.start.low,
     target: item.end.low,
     value: item.type === 'MEMBER_OF' ? 1 : 0.5,

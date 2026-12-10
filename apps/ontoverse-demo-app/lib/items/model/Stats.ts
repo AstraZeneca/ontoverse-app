@@ -1,4 +1,4 @@
-import { NodeKind } from "@/model/GraphDataModel";
+import { NodeKind } from "@ontoverse/core/model";
 import { TreeNode } from "./HierarchyPositioning";
 
 interface StatsType {

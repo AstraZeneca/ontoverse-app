@@ -1,6 +1,6 @@
 # Docker Build and Test Guide
 
-> **Monorepo note:** The Next.js app lives in `apps/ontoverse-demo-app/`. The root `Dockerfile` builds the full workspace and runs the demo app from that directory.
+> **Monorepo note:** The Next.js app lives in `apps/ontoverse-demo-app/`. The root `Dockerfile` builds only that app (a standalone install with its own `yarn.lock`, using the `@ontoverse/*` packages from npm) and runs it from that directory.
 
 ## Prerequisites
 - Docker installed and running

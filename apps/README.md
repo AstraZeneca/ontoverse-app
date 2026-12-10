@@ -1,12 +1,12 @@
 # Apps
 
-Runnable applications in the Ontoverse monorepo. Each app lives in its own Yarn workspace under `apps/`.
+Runnable applications in the Ontoverse monorepo. Each app is a **standalone install** under `apps/`: it uses the published `@ontoverse/*` packages from npm and has its own `yarn.lock`. Apps are not root workspaces.
 
-## Workspaces
+## Apps
 
 | App | Package | Description |
 |-----|---------|-------------|
-| [ontoverse-demo-app](./ontoverse-demo-app/) | `ontoverse-demo-app` | The **original Ontoverse sandbox from `main`** — the default app wired into the root scripts and Docker build, loading graph data from Neo4j (port 3000). |
+| [ontoverse-demo-app](./ontoverse-demo-app/) | `ontoverse-demo-app` | The Ontoverse sandbox — the default app wired into the root scripts and Docker build, loading graph data from Neo4j (port 3000). |
 | [starter-verse](./starter-verse/) | `starter-verse` | A **minimal** white-label example — one config, a bundled static fixture, generic chrome, no Neo4j (port 3001). |
 
 ## Commands
@@ -14,30 +14,30 @@ Runnable applications in the Ontoverse monorepo. Each app lives in its own Yarn 
 From the repository root:
 
 ```bash
+yarn install:apps                   # install every app's dependencies (first time)
 yarn dev                            # ontoverse-demo-app (default) on http://localhost:3000
-yarn workspace starter-verse dev    # starter-verse on http://localhost:3001
-yarn build                          # builds packages, then the default app
-yarn build --app starter-verse      # builds packages, then starter-verse
+yarn dev --app starter-verse        # starter-verse on http://localhost:3001
+yarn build                          # builds the default app
+yarn build --app starter-verse      # builds starter-verse
 yarn start                          # production server for the default app
 ```
 
 `yarn dev`, `build`, `start`, and `lint` accept `--app <name>` (default
-`ontoverse-demo-app`). Any `apps/<name>` workspace is a valid target.
+`ontoverse-demo-app`). Any `apps/<name>` folder with a `package.json` is a valid target.
 
-To run a single workspace directly:
+To run an app directly:
 
 ```bash
-yarn workspace ontoverse-demo-app dev
-yarn workspace starter-verse dev
+cd apps/ontoverse-demo-app && yarn install && yarn dev
 ```
 
 ## Adding a new app
 
 1. Create `apps/<name>/` with its own `package.json`.
-2. Add `"apps/*"` to root `package.json` workspaces (already configured).
-3. Depend on the packages via `"@ontoverse/core": "*"`, `"@ontoverse/ui": "*"`,
-   and (if you serve a Neo4j API) `"@ontoverse/server": "*"`.
-4. Run `yarn install` from the repo root.
+2. Depend on the published packages, e.g. `"@ontoverse/core": "^2.0.0"`,
+   `"@ontoverse/ui": "^2.0.0"` and (if you serve a Neo4j API) `"@ontoverse/server": "^2.0.0"`.
+   Do **not** add the app to the root `workspaces`, or Yarn links the local `packages/` instead of npm.
+3. Run `yarn install` inside `apps/<name>/` (it creates its own `yarn.lock`).
 
 `starter-verse` is the smallest end-to-end reference for a new verse — copy it
 and swap `lib/starterConfig.ts` + the data source.

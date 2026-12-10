@@ -17,14 +17,16 @@ supplying data.
 
 ## Monorepo layout
 
-This is a **Yarn workspaces monorepo**:
+This is a **Yarn workspaces monorepo** for the three packages. The apps under `apps/` are
+**standalone installs**: they use the published `@ontoverse/*` packages from npm and have
+their own `yarn.lock`, so they only see released versions of the packages.
 
 | Path | Package | Role |
 |------|---------|------|
 | [`packages/ontoverse`](./packages/ontoverse/) | **`@ontoverse/core`** | Domain-neutral engine: types, config schema, id-based shared-selection reducer, D3 `GraphRuntime`, Zustand stores, typed API clients. **No React, no MUI.** |
 | [`packages/ui`](./packages/ui/) | **`@ontoverse/ui`** | All React: `OntoverseApp`, `AppShell`, `OntoverseMap`/`LeafMap`/`FolderTreeView`, `AppBar`, `RightDrawer`, `Filter`, `DetailsPanel`, modals, `ConfigPanel`. |
 | [`packages/server`](./packages/server/) | **`@ontoverse/server`** | Schema-safe, transactional Neo4j route factories (`createItemsRoute`, `createNodeRoute`, `createConnectionRoute`) + Cypher builders. Server-only. |
-| [`apps/ontoverse-demo-app`](./apps/ontoverse-demo-app/) | `ontoverse-demo-app` | The **original Ontoverse sandbox from `main`**, preserved as the default app wired into the root scripts and Docker build. |
+| [`apps/ontoverse-demo-app`](./apps/ontoverse-demo-app/) | `ontoverse-demo-app` | The Ontoverse sandbox, loading graph data from Neo4j. The default app wired into the root scripts and Docker build. |
 | [`apps/starter-verse`](./apps/starter-verse/) | `starter-verse` | A **minimal** white-label example: one config, a static fixture, generic chrome, no Neo4j. Proves the packages are domain-neutral. |
 
 See also: [packages/README.md](./packages/README.md) · [apps/README.md](./apps/README.md)
@@ -85,8 +87,9 @@ arranges generic chrome:
 ```bash
 git clone <repository-url>
 cd ontoverse-app
-yarn install
-yarn build:packages          # build @ontoverse/core, /server, /ui
+yarn install                 # the packages (workspaces)
+yarn install:apps            # each app's own dependencies, from npm
+yarn build:packages          # only needed to work on the packages
 ```
 
 **Ontoverse demo** (primary app, needs Neo4j):
@@ -100,10 +103,23 @@ yarn dev                     # http://localhost:3000
 **Starter verse** (zero infra — serves a bundled sample graph):
 
 ```bash
-yarn workspace starter-verse dev   # http://localhost:3001
+yarn dev --app starter-verse       # http://localhost:3001
 ```
 
 Append `?config=true` to the starter verse URL to reveal its config panel.
+
+## Working on the packages
+
+The apps use the **published** packages from npm, not the code in `packages/`. So a
+change under `packages/` does not show up in an app until you publish a new version
+(see [Publishing the packages](#publishing-the-packages)) and raise the version
+range in the app's `package.json`.
+
+To try an unpublished change in an app first, pack the packages and install the
+`.tgz` files in the app — see
+[Testing unpublished builds](./packages/README.md#testing-unpublished-builds-in-another-project).
+`yarn build:packages`, `yarn test` and `yarn type-check` still work on the packages
+themselves.
 
 ## Quick start — compose your own verse
 
@@ -150,20 +166,20 @@ Append `?config=true` to the starter verse URL to reveal its config panel.
 |---------|-------------|
 | `yarn build:packages` | Build `@ontoverse/core`, `/server`, `/ui` |
 | `yarn pack:packages` | Build the packages and pack them as `.tgz` files in `tarballs/` (macOS/Linux) |
-| `yarn dev` | Start the default app (`ontoverse-demo-app`) + core watch (port 3000) |
+| `yarn install:apps` | Install each app's dependencies (apps are not workspaces) |
+| `yarn dev` | Start the default app (`ontoverse-demo-app`, port 3000) |
 | `yarn dev --app <name>` | Start a specific app, e.g. `yarn dev --app starter-verse` |
-| `yarn build` | Build packages + the default app (`--app <name>` to pick another) |
+| `yarn build` | Build the default app (`--app <name>` to pick another) |
 | `yarn start` | Serve the default app (`--app <name>` to pick another) |
 | `yarn lint` | Lint the default app (`--app <name>` to pick another) |
-| `yarn workspace starter-verse dev` | Start `starter-verse` (port 3001) |
 | `yarn type-check` | TypeScript check for core/server/ui and both apps |
 | `yarn test` | Vitest for core/server/ui |
 | `yarn ci` | `type-check` + `test` |
 
 > **Choosing an app.** `yarn dev`, `build`, `start`, and `lint` accept
-> `--app <name>` (default `ontoverse-demo-app`). Any workspace under `apps/`
-> with a `package.json` is a valid target — run without a valid `--app` to see
-> the list.
+> `--app <name>` (default `ontoverse-demo-app`). Any folder under `apps/` with
+> a `package.json` is a valid target — run without a valid `--app` to see the
+> list. Each task runs inside the app's own folder (`yarn --cwd apps/<name> …`).
 
 ## Publishing the packages
 

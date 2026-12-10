@@ -9,13 +9,11 @@ RUN apk update && \
     apk --no-cache add libc6-compat curl && \
     rm -rf /var/cache/apk/*
 
-WORKDIR /app
+# Apps are standalone installs: @ontoverse/* come from npm and the app has its
+# own yarn.lock, so only the app folder is needed (no packages/, no root install).
+WORKDIR /app/apps/${APP_NAME}
 
-COPY package.json yarn.lock ./
-COPY apps/${APP_NAME}/package.json ./apps/${APP_NAME}/
-COPY packages/ontoverse/package.json ./packages/ontoverse/
-COPY packages/server/package.json ./packages/server/
-COPY packages/ui/package.json ./packages/ui/
+COPY apps/${APP_NAME}/package.json apps/${APP_NAME}/yarn.lock ./
 
 RUN --mount=type=secret,id=npm_ca,required=false \
     if [ -f /run/secrets/npm_ca ]; then \
@@ -23,14 +21,14 @@ RUN --mount=type=secret,id=npm_ca,required=false \
     fi && \
     yarn install --frozen-lockfile
 
-COPY . .
+COPY apps/${APP_NAME}/ ./
 
-RUN yarn build --app "${APP_NAME}"
+RUN yarn build
 
-RUN test -d "apps/${APP_NAME}/.next"
+RUN test -d .next
 
 # The build cache is not needed at runtime
-RUN rm -rf "apps/${APP_NAME}/.next/cache"
+RUN rm -rf .next/cache
 
 FROM node:24-alpine
 
@@ -41,13 +39,9 @@ RUN apk update && \
     apk add --no-cache nginx gettext netcat-openbsd && \
     rm -rf /var/cache/apk/*
 
-WORKDIR /app
+WORKDIR /app/apps/${APP_NAME}
 
-COPY package.json yarn.lock ./
-COPY apps/${APP_NAME}/package.json ./apps/${APP_NAME}/
-COPY packages/ontoverse/package.json ./packages/ontoverse/
-COPY packages/server/package.json ./packages/server/
-COPY packages/ui/package.json ./packages/ui/
+COPY apps/${APP_NAME}/package.json apps/${APP_NAME}/yarn.lock ./
 
 RUN --mount=type=secret,id=npm_ca,required=false \
     if [ -f /run/secrets/npm_ca ]; then \
@@ -56,12 +50,9 @@ RUN --mount=type=secret,id=npm_ca,required=false \
     yarn install --production --frozen-lockfile && \
     yarn cache clean
 
-COPY --from=builder /app/apps/${APP_NAME}/.next ./apps/${APP_NAME}/.next
-COPY --from=builder /app/apps/${APP_NAME}/public ./apps/${APP_NAME}/public
-COPY --from=builder /app/apps/${APP_NAME}/next.config.js ./apps/${APP_NAME}/
-COPY --from=builder /app/packages/ontoverse/dist ./packages/ontoverse/dist
-COPY --from=builder /app/packages/server/dist ./packages/server/dist
-COPY --from=builder /app/packages/ui/dist ./packages/ui/dist
+COPY --from=builder /app/apps/${APP_NAME}/.next ./.next
+COPY --from=builder /app/apps/${APP_NAME}/public ./public
+COPY --from=builder /app/apps/${APP_NAME}/next.config.js ./
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY apps/${APP_NAME}/public/env-config.js.template /usr/share/nginx/html/env-config.js.template
@@ -70,8 +61,8 @@ RUN chmod +x /updateconfigvars.sh
 
 # Run as the non-root "node" user (UID 1000). It only needs to write nginx logs,
 # the generated env-config.js and the Next.js runtime cache.
-RUN mkdir -p /var/log/nginx /usr/share/nginx/html "apps/${APP_NAME}/.next/cache" && \
-    chown -R node:node /var/log/nginx /usr/share/nginx/html "apps/${APP_NAME}/.next/cache"
+RUN mkdir -p /var/log/nginx /usr/share/nginx/html .next/cache && \
+    chown -R node:node /var/log/nginx /usr/share/nginx/html .next/cache
 
 # Ports below 1024 may be unavailable to non-root users
 EXPOSE 8080
